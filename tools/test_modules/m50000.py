@@ -51,8 +51,8 @@ def _locally_administered(mac):
 def _pwe_x(word, mac_ap, mac_sta):
   mac_pair = max(mac_ap, mac_sta) + min(mac_ap, mac_sta)
 
-  # hostap gives up after counter 200. The kernel only tries counters 1 to 40, the minimum hostap
-  # always runs. A first valid counter above 40 has a probability of about 2^-40.
+  # hostap gives up after counter 200. The kernel tries counters 1 to 40 unless the line sets others;
+  # 40 is the minimum hostap always runs. A first valid counter above 40 has a probability of about 2^-40.
   for counter in range(1, 201):
     pwd_seed  = hmac.new(mac_pair, word + bytes([counter]), hashlib.sha256).digest()
     pwd_value = hmac.new(pwd_seed, KDF_MESSAGE, hashlib.sha256).digest()

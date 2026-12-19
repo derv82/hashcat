@@ -124,7 +124,13 @@ static int module_hash_decode (MAYBE_UNUSED const hashconfig_t *hashconfig, MAYB
 
   memset (&token, 0, sizeof (hc_token_t));
 
-  token.token_cnt  = 6;
+  // An optional *counter_start*counter_stop after the essid sets the counters the kernels try, 1 to 40 if absent.
+
+  int star_cnt = 0;
+
+  for (int i = 0; i < line_len; i++) if (line_buf[i] == '*') star_cnt++;
+
+  token.token_cnt  = (star_cnt == 7) ? 8 : 6;
 
   token.signatures_cnt    = 1;
   token.signatures_buf[0] = "SAE";
@@ -154,10 +160,22 @@ static int module_hash_decode (MAYBE_UNUSED const hashconfig_t *hashconfig, MAYB
   token.attr[4]    = TOKEN_ATTR_FIXED_LENGTH
                    | TOKEN_ATTR_VERIFY_HEX;
 
+  token.sep[5]     = '*';
   token.len_min[5] = 0;
   token.len_max[5] = 64;
   token.attr[5]    = TOKEN_ATTR_VERIFY_LENGTH
                    | TOKEN_ATTR_VERIFY_HEX;
+
+  token.sep[6]     = '*';
+  token.len_min[6] = 1;
+  token.len_max[6] = 3;
+  token.attr[6]    = TOKEN_ATTR_VERIFY_LENGTH
+                   | TOKEN_ATTR_VERIFY_DIGIT;
+
+  token.len_min[7] = 1;
+  token.len_max[7] = 3;
+  token.attr[7]    = TOKEN_ATTR_VERIFY_LENGTH
+                   | TOKEN_ATTR_VERIFY_DIGIT;
 
   const int rc_tokenizer = input_tokenizer ((const u8 *) line_buf, line_len, &token);
 
@@ -226,6 +244,21 @@ static int module_hash_decode (MAYBE_UNUSED const hashconfig_t *hashconfig, MAYB
 
   sae->essid_len = hex_decode (essid_buf, essid_len, (u8 *) sae->essid_buf);
 
+  // counters: salt_iter2 is the first, salt_iter3 the last
+
+  salt->salt_iter2 = 1;
+  salt->salt_iter3 = 40;
+
+  if (token.token_cnt == 8)
+  {
+    salt->salt_iter2 = hc_strtoul ((const char *) token.buf[6], NULL, 10);
+    salt->salt_iter3 = hc_strtoul ((const char *) token.buf[7], NULL, 10);
+
+    if (salt->salt_iter2 < 1)                return (PARSER_SALT_ITERATION);
+    if (salt->salt_iter3 > 255)              return (PARSER_SALT_ITERATION);
+    if (salt->salt_iter2 > salt->salt_iter3) return (PARSER_SALT_ITERATION);
+  }
+
   return (PARSER_OK);
 }
 
@@ -264,7 +297,9 @@ static int module_hash_encode (MAYBE_UNUSED const hashconfig_t *hashconfig, MAYB
     sae->mac_sta[5],
     essid_hex);
 
-  return line_len;
+  if ((salt->salt_iter2 == 1) && (salt->salt_iter3 == 40)) return line_len;
+
+  return line_len + snprintf (line_buf + line_len, line_size - line_len, "*%u*%u", salt->salt_iter2, salt->salt_iter3);
 }
 
 void module_init (module_ctx_t *module_ctx)

@@ -300,9 +300,9 @@ KERNEL_FQ KERNEL_FA void m50000_mxx (KERN_ATTR_VECTOR ())
     if (pos < 55) ctx_pw.w3[3] = bit_len;
 
     // Which counter gave the AP its PWE is not known.
-    // Each of the 40 an AP always runs is compared.
+    // The line sets the counters compared, 1 to 40 by default.
 
-    for (u32 counter = 1; counter <= 40; counter++)
+    for (u32 counter = salt_bufs[SALT_POS_HOST].salt_iter2; counter <= salt_bufs[SALT_POS_HOST].salt_iter3; counter++)
     {
       u32x x[8];
 
@@ -374,9 +374,9 @@ KERNEL_FQ KERNEL_FA void m50000_sxx (KERN_ATTR_VECTOR ())
     if (pos < 55) ctx_pw.w3[3] = bit_len;
 
     // Which counter gave the AP its PWE is not known.
-    // Each of the 40 an AP always runs is compared.
+    // The line sets the counters compared, 1 to 40 by default.
 
-    for (u32 counter = 1; counter <= 40; counter++)
+    for (u32 counter = salt_bufs[SALT_POS_HOST].salt_iter2; counter <= salt_bufs[SALT_POS_HOST].salt_iter3; counter++)
     {
       u32x x[8];
 
